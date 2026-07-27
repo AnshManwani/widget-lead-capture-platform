@@ -1,0 +1,48 @@
+// Prisma Schema — Embeddable Widget & Lead-Capture Platform
+// Using SQLite for local development
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Tenant {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  apiKey    String   @unique @default(cuid())
+  widgets   Widget[]
+  createdAt DateTime @default(now())
+}
+
+model Widget {
+  id             String       @id @default(cuid())
+  tenantId       String
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  type           String       // popover | signup | cta
+  name           String
+  config         String       // JSON string
+  targetingRules String?      // JSON string
+  version        Int          @default(1)
+  submissions    Submission[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Submission {
+  id        String   @id @default(cuid())
+  widgetId  String
+  widget    Widget   @relation(fields: [widgetId], references: [id], onDelete: Cascade)
+  tenantId  String
+  fields    String   // JSON string
+  ipAddress String?
+  geo       String?  // JSON string
+  status    String   @default("new")
+  spamScore Float    @default(0)
+  createdAt DateTime @default(now())
+}
